@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Cotizador · Pacific Fajas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  :root{
+    --wine:#1F5C45;
+    --wine-dark:#143B2D;
+    --blush:#D9E8DC;
+    --blush-light:#F2F8F1;
+    --gold:#A88A35;
+    --ink:#24291F;
+    --ink-soft:#6C7A6A;
+    --paper:#FCFDF9;
+    --line:#C9DCC4;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--blush-light);
+    font-family:'Helvetica Neue', Arial, sans-serif;
+    color:var(--ink);
+    padding:32px 16px 80px;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap');
+  body{ font-family:'Inter', sans-serif; }
+  .brandfont{ font-family:'Playfair Display', serif; }
+
+  .toolbar{
+    max-width:760px;
+    margin:0 auto 18px;
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+  }
+  .btn{
+    border:none;
+    cursor:pointer;
+    font-family:inherit;
+    font-weight:600;
+    font-size:13px;
+    letter-spacing:.03em;
+    padding:10px 18px;
+    border-radius:3px;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .btn:hover{ transform:translateY(-1px); }
+  .btn-primary{ background:var(--wine); color:#fff; }
+  .btn-primary:hover{ box-shadow:0 6px 16px rgba(107,30,60,.35); }
+  .btn-ghost{ background:transparent; color:var(--wine); border:1px solid var(--wine); }
+
+  #quote-card{
+    max-width:760px;
+    margin:0 auto;
+    background:var(--paper);
+    position:relative;
+    padding:48px 52px 40px;
+    box-shadow:0 18px 50px -20px rgba(74,20,41,.35);
+  }
+  /* seam / stitch motif — nod to faja construction */
+  #quote-card::before{
+    content:"";
+    position:absolute;
+    top:14px; left:14px; right:14px; bottom:14px;
+    border:1.5px dashed var(--blush);
+    pointer-events:none;
+  }
+
+  header.brand{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    border-bottom:2px solid var(--wine);
+    padding-bottom:18px;
+    margin-bottom:28px;
+  }
+  .brand-name{
+    font-size:30px;
+    font-weight:700;
+    color:var(--wine-dark);
+    letter-spacing:.02em;
+    margin:0;
+  }
+  .brand-tag{
+    margin:4px 0 0;
+    font-size:11.5px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--gold);
+  }
+  .doc-label{
+    text-align:right;
+    font-size:11px;
+    color:var(--ink-soft);
+    line-height:1.7;
+  }
+  .doc-label .doc-title{
+    font-size:13px;
+    font-weight:700;
+    color:var(--wine);
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    display:block;
+    margin-bottom:4px;
+  }
+  .meta-input{
+    border:none;
+    border-bottom:1px solid var(--line);
+    background:transparent;
+    font:inherit;
+    color:var(--ink);
+    text-align:right;
+    width:130px;
+    padding:1px 2px;
+  }
+  .meta-input:focus{ outline:none; border-bottom-color:var(--wine); }
+
+  .client-row{
+    display:flex;
+    gap:24px;
+    margin-bottom:26px;
+  }
+  .field{ flex:1; }
+  .field label{
+    display:block;
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:.1em;
+    color:var(--ink-soft);
+    margin-bottom:5px;
+  }
+  .field input{
+    width:100%;
+    border:none;
+    border-bottom:1px solid var(--line);
+    background:transparent;
+    font:inherit;
+    font-size:14px;
+    padding:4px 2px;
+    color:var(--ink);
+  }
+  .field input:focus{ outline:none; border-bottom-color:var(--wine); }
+
+  table{
+    width:100%;
+    border-collapse:collapse;
+    table-layout:fixed;
+    margin-bottom:6px;
+  }
+  thead th{
+    text-align:left;
+    font-size:10.5px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:#fff;
+    background:var(--wine);
+    padding:9px 10px;
+  }
+  thead th:nth-child(2),thead th:nth-child(3),thead th:nth-child(4){ text-align:right; }
+  thead th:last-child{ width:30px; }
+  tbody td{
+    padding:8px 10px;
+    border-bottom:1px solid var(--line);
+    font-size:13.5px;
+  }
+  tbody td:nth-child(2),tbody td:nth-child(3),tbody td:nth-child(4){ text-align:right; }
+  td input{
+    width:100%;
+    border:none;
+    background:transparent;
+    font:inherit;
+    font-size:13.5px;
+    color:var(--ink);
+    text-align:inherit;
+    padding:2px;
+  }
+  td div.prod{
+    width:100%;
+    font:inherit;
+    font-size:13.5px;
+    color:var(--ink);
+    padding:2px;
+    line-height:1.4;
+    white-space:normal;
+    word-wrap:break-word;
+    outline:none;
+  }
+  td div.prod:empty::before{
+    content:attr(data-placeholder);
+    color:#A9B3A6;
+  }
+  td div.prod:focus{ background:var(--blush-light); }
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button{ -webkit-appearance:none; margin:0; }
+  input[type=number]{ -moz-appearance:textfield; }
+  td input:focus{ outline:none; background:var(--blush-light); }
+
+  .row-total{ font-weight:600; color:var(--wine-dark); }
+  .del-row{
+    background:none;
+    border:none;
+    color:var(--ink-soft);
+    cursor:pointer;
+    font-size:15px;
+    line-height:1;
+  }
+  .del-row:hover{ color:var(--wine); }
+
+  .add-row-wrap{ margin:10px 0 30px; }
+  .add-row{
+    background:none;
+    border:1px dashed var(--gold);
+    color:var(--gold);
+    font-size:12.5px;
+    font-weight:600;
+    padding:7px 14px;
+    border-radius:3px;
+    cursor:pointer;
+  }
+  .add-row:hover{ background:var(--blush-light); }
+
+  .summary-wrap{
+    display:flex;
+    justify-content:flex-end;
+    margin-bottom:26px;
+  }
+  .summary{
+    width:300px;
+  }
+  .summary-line{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:7px 0;
+    font-size:13.5px;
+    border-bottom:1px solid var(--blush);
+  }
+  .summary-line span:first-child{ color:var(--ink-soft); }
+  .summary-line .pct-input{
+    width:48px;
+    border:none;
+    border-bottom:1px solid var(--line);
+    background:transparent;
+    font:inherit;
+    text-align:right;
+    color:var(--ink);
+  }
+  .summary-line .ship-input{
+    width:100px;
+    border:none;
+    border-bottom:1px solid var(--line);
+    background:transparent;
+    font:inherit;
+    text-align:right;
+    color:var(--ink);
+  }
+  .summary-line .pct-input:focus,
+  .summary-line .ship-input:focus{ outline:none; border-bottom-color:var(--wine); }
+  .summary-total{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:8px;
+    padding:12px 14px;
+    background:var(--wine);
+    color:#fff;
+    border-radius:3px;
+  }
+  .summary-total span:first-child{
+    font-size:12px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+  }
+  .summary-total span:last-child{
+    font-size:19px;
+    font-weight:700;
+    font-family:'Playfair Display', serif;
+  }
+
+  .notes{
+    margin-top:6px;
+  }
+  .notes label{
+    display:block;
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:.1em;
+    color:var(--ink-soft);
+    margin-bottom:6px;
+  }
+  .notes div.notes-field{
+    width:100%;
+    min-height:64px;
+    border:1px solid var(--line);
+    background:var(--blush-light);
+    border-radius:3px;
+    font:inherit;
+    font-size:13px;
+    color:var(--ink);
+    padding:10px 12px;
+    line-height:1.5;
+    white-space:normal;
+    word-wrap:break-word;
+    outline:none;
+  }
+  .notes div.notes-field:empty::before{
+    content:attr(data-placeholder);
+    color:#A9B3A6;
+  }
+  .notes div.notes-field:focus{ border-color:var(--wine); }
+
+  footer.foot{
+    margin-top:30px;
+    padding-top:14px;
+    border-top:1px solid var(--blush);
+    font-size:10.5px;
+    color:var(--ink-soft);
+    text-align:center;
+    letter-spacing:.04em;
+  }
+
+  @media (max-width:560px){
+    #quote-card{ padding:30px 20px 28px; }
+    .client-row{ flex-direction:column; gap:14px; }
+    header.brand{ flex-direction:column; gap:14px; }
+    .doc-label{ text-align:left; }
+    .summary{ width:100%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <button class="btn btn-ghost" id="resetBtn">Limpiar</button>
+  <button class="btn btn-primary" id="downloadBtn">Descargar como imagen</button>
+</div>
+
+<div id="quote-card">
+
+  <header class="brand">
+    <div>
+      <p class="brand-name brandfont">Pacific Fajas</p>
+      <p class="brand-tag">Fajas &amp; Moldeadores</p>
+    </div>
+    <div class="doc-label">
+      <span class="doc-title">Cotización</span>
+      N° <input class="meta-input" id="quoteNum" value="001"> <br>
+      Fecha <input class="meta-input" type="date" id="quoteDate">
+    </div>
+  </header>
+
+  <div class="client-row">
+    <div class="field">
+      <label>Cliente</label>
+      <input type="text" id="clientName" placeholder="Nombre del cliente">
+    </div>
+    <div class="field">
+      <label>Teléfono / WhatsApp</label>
+      <input type="text" id="clientPhone" placeholder="300 000 0000">
+    </div>
+    <div class="field">
+      <label>Ciudad</label>
+      <input type="text" id="clientCity" placeholder="Cali, Valle del Cauca">
+    </div>
+  </div>
+
+  <table>
+    <colgroup>
+      <col style="width:44%">
+      <col style="width:13%">
+      <col style="width:20%">
+      <col style="width:19%">
+      <col style="width:4%">
+    </colgroup>
+    <thead>
+      <tr>
+        <th>Producto</th>
+        <th>Cant.</th>
+        <th>Precio unit.</th>
+        <th>Total</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <div class="add-row-wrap">
+    <button class="add-row" id="addRowBtn">+ Agregar producto</button>
+  </div>
+
+  <div class="summary-wrap">
+    <div class="summary">
+      <div class="summary-line">
+        <span>Subtotal</span>
+        <span id="subtotalOut">$ 0</span>
+      </div>
+      <div class="summary-line">
+        <span>Descuento (%)</span>
+        <span><input class="pct-input" id="discountPct" type="number" min="0" max="100" value="0" step="1">%</span>
+      </div>
+      <div class="summary-line">
+        <span>Valor descuento</span>
+        <span id="discountOut">- $ 0</span>
+      </div>
+      <div class="summary-line">
+        <span>Envío</span>
+        <span>$ <input class="ship-input" id="shippingVal" type="number" min="0" value="0" step="1000"></span>
+      </div>
+      <div class="summary-total">
+        <span>Total a pagar</span>
+        <span id="totalOut">$ 0</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <label>Notas adicionales</label>
+    <div class="notes-field" id="notes" contenteditable="true" data-placeholder="Tiempos de entrega, formas de pago, garantía, tallas disponibles..."></div>
+  </div>
+
+  <footer class="foot">Pacific Fajas · Cotización válida según condiciones acordadas con el asesor</footer>
+</div>
+
+<script>
+const rowsBody = document.getElementById('rows');
+let rowId = 0;
+
+function formatCOP(n){
+  if(isNaN(n)) n = 0;
+  return '$ ' + Math.round(n).toLocaleString('es-CO');
+}
+
+function makeRow(data){
+  rowId++;
+  const tr = document.createElement('tr');
+  tr.dataset.id = rowId;
+  tr.innerHTML = `
+    <td><div class="prod" contenteditable="true" data-placeholder="Nombre del producto">${data?.prod || ''}</div></td>
+    <td><input type="number" class="qty" min="0" value="${data?.qty ?? 1}" style="text-align:right"></td>
+    <td><input type="number" class="price" min="0" step="1000" value="${data?.price ?? 0}" style="text-align:right"></td>
+    <td class="row-total">$ 0</td>
+    <td><button class="del-row" title="Eliminar">✕</button></td>
+  `;
+  rowsBody.appendChild(tr);
+  bindRow(tr);
+  recalc();
+}
+
+function bindRow(tr){
+  tr.querySelectorAll('.qty, .price').forEach(inp => inp.addEventListener('input', recalc));
+  tr.querySelector('.del-row').addEventListener('click', () => {
+    tr.remove();
+    recalc();
+  });
+}
+
+function recalc(){
+  let subtotal = 0;
+  rowsBody.querySelectorAll('tr').forEach(tr => {
+    const qty = parseFloat(tr.querySelector('.qty').value) || 0;
+    const price = parseFloat(tr.querySelector('.price').value) || 0;
+    const total = qty * price;
+    tr.querySelector('.row-total').textContent = formatCOP(total);
+    subtotal += total;
+  });
+
+  const pct = parseFloat(document.getElementById('discountPct').value) || 0;
+  const discount = subtotal * (pct / 100);
+  const shipping = parseFloat(document.getElementById('shippingVal').value) || 0;
+  const total = subtotal - discount + shipping;
+
+  document.getElementById('subtotalOut').textContent = formatCOP(subtotal);
+  document.getElementById('discountOut').textContent = '- ' + formatCOP(discount);
+  document.getElementById('totalOut').textContent = formatCOP(total);
+}
+
+document.getElementById('addRowBtn').addEventListener('click', () => makeRow());
+document.getElementById('discountPct').addEventListener('input', recalc);
+document.getElementById('shippingVal').addEventListener('input', recalc);
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if(!confirm('¿Borrar todos los datos de la cotización?')) return;
+  rowsBody.innerHTML = '';
+  document.getElementById('clientName').value = '';
+  document.getElementById('clientPhone').value = '';
+  document.getElementById('clientCity').value = '';
+  document.getElementById('notes').textContent = '';
+  document.getElementById('discountPct').value = 0;
+  document.getElementById('shippingVal').value = 0;
+  makeRow();
+  setToday();
+});
+
+function setToday(){
+  const d = new Date();
+  document.getElementById('quoteDate').value = d.toISOString().slice(0,10);
+}
+
+document.getElementById('downloadBtn').addEventListener('click', () => {
+  const toolbar = document.querySelector('.toolbar');
+  const delBtns = document.querySelectorAll('.del-row');
+  const addBtn = document.getElementById('addRowBtn');
+
+  toolbar.style.visibility = 'hidden';
+  delBtns.forEach(b => b.style.visibility = 'hidden');
+  addBtn.style.visibility = 'hidden';
+
+  html2canvas(document.getElementById('quote-card'), {
+    scale: 2,
+    backgroundColor: '#FFFCFB'
+  }).then(canvas => {
+    toolbar.style.visibility = 'visible';
+    delBtns.forEach(b => b.style.visibility = 'visible');
+    addBtn.style.visibility = 'visible';
+
+    const link = document.createElement('a');
+    const num = document.getElementById('quoteNum').value || 'cotizacion';
+    link.download = `cotizacion-pacific-fajas-${num}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  });
+});
+
+// init
+setToday();
+makeRow({prod:'', qty:1, price:0});
+</script>
+
+</body>
+</html>
